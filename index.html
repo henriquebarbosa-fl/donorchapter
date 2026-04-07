@@ -1,0 +1,1059 @@
+import React, { useEffect, useMemo, useState } from "react";
+import * as XLSX from "xlsx";
+import JSZip from "jszip";
+import { motion } from "framer-motion";
+import {
+  Upload,
+  Globe2,
+  Network,
+  Users,
+  BookOpen,
+  ArrowRight,
+  Sparkles,
+  CalendarDays,
+  MapPinned,
+  ChevronRight,
+  Building2
+} from "lucide-react";
+
+const peopleFirstLogo = "https://i.imgur.com/4hL9yo4.png";
+
+const initialData = [
+  {"name":"African Philanthropy Forum","hq":"Lagos, Nigeria","hqRegion":"Africa","geoFocus":"Africa","pipeline":true,"established":false,"individuals":false,"organizations":false,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Atlassian Foundation","hq":"Sydney, Australia","hqRegion":"Oceania","geoFocus":"Global","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership - Focus on Young Leaders","thematicLeadership":"Education"},
+  {"name":"Better Politics Foundation","hq":"Berlin, Germany","hqRegion":"Europe","geoFocus":"Global","pipeline":true,"established":false,"individuals":true,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Government/Public Sector leaders","thematicLeadership":"General/Broad"},
+  {"name":"Bezos Family Foundation","hq":"Seattle, WA, US","hqRegion":"North America","geoFocus":"North America","pipeline":true,"established":false,"individuals":true,"organizations":false,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership - Focus on Young Leaders","thematicLeadership":"Education"},
+  {"name":"Bloomberg Philanthropies","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":true,"individuals":true,"organizations":false,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Government/Public Sector leaders","thematicLeadership":"General/Broad"},
+  {"name":"Chandler Foundation","hq":"Seattle, WA, US","hqRegion":"North America","geoFocus":"Global","pipeline":true,"established":true,"individuals":true,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"Government/Public Sector leaders","thematicLeadership":"General/Broad"},
+  {"name":"Co-impact","hq":"Nairobi, Kenya","hqRegion":"Africa","geoFocus":"Global","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"Women Leaders","thematicLeadership":"Gender"},
+  {"name":"Colmena Fund for Women’s Political Power","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"Latin America","pipeline":true,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"Government/Public Sector leaders","thematicLeadership":"Gender"},
+  {"name":"Daniel Sachs Foundation","hq":"Stockholm, Sweden","hqRegion":"Europe","geoFocus":"Europe","pipeline":true,"established":true,"individuals":true,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Draper Richards Kaplan Foundation","hq":"Menlo Park, CA, US","hqRegion":"North America","geoFocus":"Global","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Social Entrepreneurs","thematicLeadership":"General/Broad"},
+  {"name":"Echoing Green","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"Global","pipeline":true,"established":false,"individuals":true,"organizations":false,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Social Entrepreneurs","thematicLeadership":"General/Broad"},
+  {"name":"EJS Center","hq":"Montserrado Monrovia, Liberia","hqRegion":"Africa","geoFocus":"Africa","pipeline":false,"established":true,"individuals":true,"organizations":false,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"Government/Public Sector leaders","thematicLeadership":"General/Broad"},
+  {"name":"Emerson Collective","hq":"Palo Alto, California, US","hqRegion":"North America","geoFocus":"North America","pipeline":true,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"Education"},
+  {"name":"Founder's Pledge","hq":"London, UK","hqRegion":"Europe","geoFocus":"Global","pipeline":false,"established":false,"individuals":false,"organizations":false,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Gates Foundation","hq":"Seattle, WA, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Ichikowitz Family Foundation","hq":"Johannnesburg, South Africa","hqRegion":"Africa","geoFocus":"Africa","pipeline":true,"established":false,"individuals":true,"organizations":false,"networks":false,"advocacyResearch":false,"awards":true,"typeOfLeader":"General /broad leadership - Focus on Young Leaders","thematicLeadership":"Education"},
+  {"name":"ICONIQ Impact","hq":"San Francisco, California, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"Social Entrepreneurs","thematicLeadership":"General/Broad"},
+  {"name":"Imaginable Futures","hq":"Redwood City, CA, US","hqRegion":"North America","geoFocus":"Global","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"General /broad leadership - Focus on Young Leaders","thematicLeadership":"Education"},
+  {"name":"Godley Family Foundation","hq":"Saunderstown, Rhode Island, US","hqRegion":"North America","geoFocus":"Africa","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"Community/Civil Society Leaders","thematicLeadership":"Health"},
+  {"name":"Judith Neilson Foundation","hq":"Sydney, Australia","hqRegion":"Oceania","geoFocus":"Global","pipeline":false,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Luminate","hq":"London, UK","hqRegion":"Europe","geoFocus":"Global","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"Community/Civil Society Leaders","thematicLeadership":"Democracy/Justice/Activism"},
+  {"name":"The Commonwealth Fund","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"North America","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"Health"},
+  {"name":"Issroff Family Foundation","hq":"London, UK","hqRegion":"Europe","geoFocus":"Africa","pipeline":true,"established":true,"individuals":true,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Community/Civil Society Leaders","thematicLeadership":"Education"},
+  {"name":"Virgin Unite","hq":"London, UK","hqRegion":"Europe","geoFocus":"Global","pipeline":true,"established":true,"individuals":false,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Social Entrepreneurs","thematicLeadership":"General/Broad"},
+  {"name":"Daphne Foundation","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"North America","pipeline":true,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"Gender"},
+  {"name":"Partners of the Americas","hq":"Washington, DC, US","hqRegion":"North America","geoFocus":"Latin America","pipeline":true,"established":true,"individuals":false,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Segal Family Foundation","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"Africa","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Community/Civil Society Leaders","thematicLeadership":"General/Broad"},
+  {"name":"Skoll Foundation","hq":"Palo Alto, California, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":true,"advocacyResearch":false,"awards":true,"typeOfLeader":"Social Entrepreneurs","thematicLeadership":"General/Broad"},
+  {"name":"General Atlantic Foundation","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Glasswing International","hq":"San Salvador, El Salvador","hqRegion":"Latin America","geoFocus":"Latin America","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership - Focus on Young Leaders","thematicLeadership":"Education"},
+  {"name":"Wagner Foundation","hq":"Boston, MA, US","hqRegion":"North America","geoFocus":"Global","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"Social Entrepreneurs","thematicLeadership":"General/Broad"},
+  {"name":"VelezReyes+","hq":"San Juan, Puerto Rico","hqRegion":"Latin America","geoFocus":"Latin America","pipeline":true,"established":true,"individuals":true,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Community/Civil Society Leaders","thematicLeadership":"General/Broad"},
+  {"name":"Efrusy Family Foundation","hq":"Palo Alto, California, US","hqRegion":"North America","geoFocus":"Global","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Social Entrepreneurs","thematicLeadership":"General/Broad"},
+  {"name":"Lemann Foundation","hq":"São Paulo, Brazil","hqRegion":"Latin America","geoFocus":"Latin America","pipeline":true,"established":true,"individuals":true,"organizations":true,"networks":true,"advocacyResearch":true,"awards":false,"typeOfLeader":"Government/Public Sector leaders","thematicLeadership":"Education"},
+  {"name":"Emerging Public Leaders","hq":"Kigali, Rwanda","hqRegion":"Africa","geoFocus":"Africa","pipeline":true,"established":false,"individuals":true,"organizations":false,"networks":true,"advocacyResearch":false,"awards":false,"typeOfLeader":"Government/Public Sector leaders","thematicLeadership":"Public Sector"},
+  {"name":"Livelihood Impact Fund","hq":"Seattle, WA, US","hqRegion":"North America","geoFocus":"Africa","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"Community/Civil Society Leaders","thematicLeadership":"Poverty reduction and livelihoods"},
+  {"name":"Robertson Foundation","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"North America","pipeline":true,"established":true,"individuals":true,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"Community/Civil Society Leaders","thematicLeadership":"Health"},
+  {"name":"Rockefeller Foundation","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"Economic Development"},
+  {"name":"Centre for Exponential Change","hq":"Johannesburg, South Africa","hqRegion":"Africa","geoFocus":"Africa","pipeline":false,"established":true,"individuals":true,"organizations":false,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"The Convergence Foundation (TCF)","hq":"New Delhi, India","hqRegion":"Asia","geoFocus":"Asia","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Ford Foundation","hq":"New York, NY, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"General/Broad"},
+  {"name":"Pivotal","hq":"Seattle, WA, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"Women Leaders","thematicLeadership":"Gender"},
+  {"name":"W.K. Kellog Foundation","hq":"Battle Creek, Michigan, US","hqRegion":"North America","geoFocus":"North America","pipeline":true,"established":false,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":true,"awards":false,"typeOfLeader":"General /broad leadership - Focus on Young Leaders","thematicLeadership":"Childhood and Adolescence"},
+  {"name":"Hilton Foundation","hq":"Westlake Village, California, US","hqRegion":"North America","geoFocus":"Global","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"Economic Development"},
+  {"name":"Ashoka","hq":"Arlington, Virginia, US","hqRegion":"North America","geoFocus":"Global","pipeline":true,"established":true,"individuals":true,"organizations":true,"networks":true,"advocacyResearch":true,"awards":true,"typeOfLeader":"Social Entrepreneurs","thematicLeadership":"General/Broad"},
+  {"name":"Big Win Philanthropy","hq":"Mumbai, India","hqRegion":"Asia","geoFocus":"Global","pipeline":false,"established":true,"individuals":false,"organizations":true,"networks":false,"advocacyResearch":false,"awards":false,"typeOfLeader":"General /broad leadership","thematicLeadership":"Education"}
+];
+
+const aboutContent = {
+  purpose:
+    "The People First Donor Chapter is a peer community of funders investing or interested in investing in leadership development as a path to sustainable development and systems change.",
+  why:
+    "Across philanthropy, several funders are investing in leadership development, but often without shared language, a detailed mapping of who is doing what, or easy ways to compare approaches and inform each others’ strategies. Learning remains siloed, and it can be difficult to articulate what is being funded, why it matters, and what meaningful impact looks like across sectors and contexts.",
+  what: [
+    "Engage 20+ funders and donor organizations in sustained peer exchange on leadership development philanthropy.",
+    "Develop shared definitions and a framework that clarify types of investments and examples.",
+    "Produce a donor mapping by geography, category and sector.",
+    "Advance measurement approaches for different leadership development investments.",
+    "Curate case examples and synthesis briefs that distill emerging learnings and insights.",
+    "Design regular calls and in-person convenings for peer learning and agenda setting to advance investment practices and the overall field."
+  ],
+  engage:
+    "Engagement is designed to respect time and remain practical. The Chapter convenes regular peer sessions, occasional in-person exchanges, and collaborative moments tied to major gatherings. Participation involves sustained peer dialogue and ad hoc contribution in the form of shared outputs, resources and case studies.",
+  timeline: [
+    ["November–December 2025", "First round of conversations: 1:1 calls with donors to share the Chapter’s purpose, gather feedback, and align on priorities and timeline."],
+    ["March 2026", "First virtual convening: align on shared definitions and types of leadership development investments, and discuss who makes up the field."],
+    ["April 2026", "Skoll World Forum gathering in Oxford: surface insights from early exchanges, discuss what is missing in the field, and shape the next phase of shared learning."],
+    ["Mid-2026", "Second virtual convening focused on best practices and reflection on progress."],
+    ["September 2026", "UNGA gathering in New York City: align on priorities and identify areas for collaboration."]
+  ]
+};
+
+const frameworkCards = [
+  {
+    title: "Beneficiary",
+    subtitle: "Where the intended impact happens",
+    items: [
+      {
+        name: "Pipeline / New Leaders",
+        body: "Investments aimed at cultivating the next generation of leaders by supporting initiatives, organizations, and direct opportunities that identify and equip emerging leaders, especially youth, early-stage founders, aspiring public leaders, and underrepresented groups."
+      },
+      {
+        name: "Established Leaders",
+        body: "Investments that strengthen people already occupying leadership roles in government, civil society, business, or social change organizations by supporting their skills, strategy, visibility, collaboration, and institutional influence."
+      }
+    ]
+  },
+  {
+    title: "Recipient of the investment",
+    subtitle: "Who receives the support",
+    items: [
+      {
+        name: "Individuals",
+        body: "Direct support that develops the person as a leader through fellowships, mentoring, coaching, executive education, training, wellbeing, and leadership skill-building."
+      },
+      {
+        name: "Organizations",
+        body: "Support to organizations as the primary platform for leadership development and impact, strengthening programs, capabilities, institutional continuity, and long-term performance."
+      }
+    ]
+  },
+  {
+    title: "Boosters",
+    subtitle: "Elements that accelerate leadership impact",
+    items: [
+      {
+        name: "Networks",
+        body: "Peer communities, alumni groups, convenings, and collaborative spaces that deepen reflection, solidarity, knowledge-sharing, and collective action."
+      },
+      {
+        name: "Advocacy / Research",
+        body: "Research, agenda-setting, evidence generation, policy influence, ecosystem support, and field-building that enable leadership to thrive."
+      },
+      {
+        name: "Awards",
+        body: "Recognition mechanisms that elevate, legitimize, and amplify leaders or organizations through prizes, honors, and public visibility."
+      }
+    ]
+  }
+];
+
+const tabs = [
+  { id: "about", label: "About" },
+  { id: "framework", label: "Investment Framework" },
+  { id: "mapping", label: "Leadership Donor Mapping" },
+  { id: "members", label: "Members" }
+];
+
+const regionPositions = {
+  "North America": { x: 180, y: 165 },
+  "Latin America": { x: 255, y: 310 },
+  Europe: { x: 455, y: 145 },
+  Africa: { x: 470, y: 265 },
+  Asia: { x: 645, y: 175 },
+  Oceania: { x: 760, y: 340 },
+  "Middle East": { x: 555, y: 205 },
+  Global: { x: 515, y: 90 }
+};
+
+const regionOrder = ["North America", "Europe", "Africa", "Asia", "Latin America", "Oceania"];
+const primaryRed = "#ba2121";
+const accentBlue = "#4bacc6";
+const sand = "#f7f6f1";
+const warmText = "#2d2d2d";
+
+const logoNameAliases = {
+  "colmena fund": "Colmena Fund for Women’s Political Power",
+  "co impact": "Co-impact",
+  "velezreyes": "VelezReyes+",
+  "velezreyes plus": "VelezReyes+",
+  "wk kellog foundation": "W.K. Kellog Foundation",
+  "the convergence foundation": "The Convergence Foundation (TCF)",
+  "convergence foundation": "The Convergence Foundation (TCF)"
+};
+
+function normalizeLogoKey(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/[’']/g, "")
+    .replace(/\+/g, " plus ")
+    .replace(/\(tcf\)/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function getLogoUrl(name, logoMap = {}) {
+  return logoMap[name] || null;
+}
+
+function findMatchingOrgName(baseName) {
+  const normalizedBaseName = normalizeLogoKey(baseName);
+  const directMatch = initialData.find((item) => normalizeLogoKey(item.name) === normalizedBaseName)?.name;
+  if (directMatch) return directMatch;
+  if (logoNameAliases[normalizedBaseName]) return logoNameAliases[normalizedBaseName];
+
+  const fuzzy = initialData.find((item) => {
+    const normalizedOrg = normalizeLogoKey(item.name);
+    return normalizedOrg.includes(normalizedBaseName) || normalizedBaseName.includes(normalizedOrg);
+  });
+
+  return fuzzy?.name || null;
+}
+
+async function parseLogoZip(file) {
+  const zip = await JSZip.loadAsync(file);
+  const collected = {};
+  const supportedExtensions = [".png", ".jpg", ".jpeg", ".svg", ".webp"];
+
+  const entries = Object.values(zip.files).filter((entry) => {
+    if (entry.dir) return false;
+    const lower = entry.name.toLowerCase();
+    return supportedExtensions.some((ext) => lower.endsWith(ext));
+  });
+
+  for (const entry of entries) {
+    const fileName = entry.name.split("/").pop() || entry.name;
+    const baseName = fileName.replace(/\.[^.]+$/, "");
+    const matchedName = findMatchingOrgName(baseName);
+    if (!matchedName) continue;
+    const blob = await entry.async("blob");
+    collected[matchedName] = URL.createObjectURL(blob);
+  }
+
+  return collected;
+}
+
+function badgeText(name) {
+  return name
+    .replace(/[^A-Za-z0-9+ ]/g, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
+function parseMultiValue(value) {
+  if (!value) return [];
+  return String(value)
+    .split(/[;,]|\n/g)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => item.replace(/\s+/g, " "));
+}
+
+function normalizeBoolean(value) {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  const text = String(value || "").trim().toLowerCase();
+  return ["true", "yes", "y", "1", "tick", "ticked", "x"].includes(text);
+}
+
+function parseWorkbook(file) {
+  return file.arrayBuffer().then((buffer) => {
+    const workbook = XLSX.read(buffer, { type: "array" });
+    const targetSheet = workbook.Sheets["Copy of Mapping Matrix"] || workbook.Sheets["Mapping Matrix"];
+
+    if (!targetSheet) {
+      throw new Error("Could not find the Mapping Matrix sheet in the uploaded workbook.");
+    }
+
+    const rows = XLSX.utils.sheet_to_json(targetSheet, { defval: null });
+
+    return rows
+      .filter((row) => row.Donor || row["Er"])
+      .map((row) => ({
+        name: row.Donor || row["Er"],
+        hq: row.HQ || "",
+        hqRegion: row.HQ_Region || row["GENERAL INFO"] || "",
+        geoFocus: row.GEO_Focus || row["Unnamed: 6"] || row["Geographic Focus"] || row["Unnamed: 4"] || "",
+        pipeline: normalizeBoolean(row["Pipeline/ New Leaders"] || row["LEADERSHIP JOURNEY"]),
+        established: normalizeBoolean(row["Established Leaders"] || row["Unnamed: 10"]),
+        individuals: normalizeBoolean(row.Individuals || row["INVESTMENT LEVEL"]),
+        organizations: normalizeBoolean(row.Organizations || row["Unnamed: 14"]),
+        networks: normalizeBoolean(row.Networks || row["BOSTERS"]),
+        advocacyResearch: normalizeBoolean(row["Advocacy/Research"] || row["Unnamed: 18"]),
+        awards: normalizeBoolean(row.Awards || row["Unnamed: 20"]),
+        typeOfLeader: row["Type of Leader"] || row["Unnamed: 23"] || "",
+        thematicLeadership: row["Thematic Leadership"] || row["Unnamed: 25"] || ""
+      }));
+  });
+}
+
+function groupCount(data, accessor) {
+  return Object.entries(
+    data.reduce((acc, item) => {
+      const values = parseMultiValue(accessor(item));
+      if (!values.length) values.push("Not specified");
+      values.forEach((value) => {
+        acc[value] = (acc[value] || 0) + 1;
+      });
+      return acc;
+    }, {})
+  )
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+function donorsForTag(data, key, value) {
+  return data.filter((item) => {
+    if (typeof item[key] === "boolean") return item[key] === value;
+    return parseMultiValue(item[key]).includes(value);
+  });
+}
+
+function MiniLogo({ name, logoMap = {}, active = false, onMouseEnter, onMouseLeave, size = "sm" }) {
+  const logo = getLogoUrl(name, logoMap);
+  const dimensions = size === "md" ? "h-14 w-14" : "h-12 w-12";
+
+  return (
+    <button
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      className={`${dimensions} flex items-center justify-center overflow-hidden rounded-[18px] border transition`}
+      style={{
+        borderColor: active ? primaryRed : "#d8d8d1",
+        background: "white",
+        boxShadow: active ? "0 10px 24px rgba(186,33,33,0.12)" : "0 6px 18px rgba(0,0,0,0.05)"
+      }}
+      title={name}
+      type="button"
+    >
+      {logo ? (
+        <img
+          src={logo}
+          alt={name}
+          className="h-full w-full object-contain bg-white p-1.5"
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+            const fallback = event.currentTarget.nextElementSibling;
+            if (fallback instanceof HTMLElement) fallback.style.display = "flex";
+          }}
+        />
+      ) : null}
+      <span
+        className="hidden h-full w-full items-center justify-center px-1 text-center text-[10px] font-bold"
+        style={{ display: logo ? "none" : "flex", color: warmText }}
+      >
+        {badgeText(name)}
+      </span>
+    </button>
+  );
+}
+
+function OrgStack({ donors, logoMap = {}, hoveredOrg, setHoveredOrg, size = "sm" }) {
+  return (
+    <div className="mt-4 flex flex-wrap gap-2.5">
+      {donors.map((org) => (
+        <MiniLogo
+          key={org.name}
+          name={org.name}
+          logoMap={logoMap}
+          size={size}
+          active={hoveredOrg?.name === org.name}
+          onMouseEnter={() => setHoveredOrg(org)}
+          onMouseLeave={() => setHoveredOrg(null)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function SectionTitle({ icon, eyebrow, title, subtitle, light = false }) {
+  return (
+    <div className="mb-8">
+      <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.32em]" style={{ color: light ? "rgba(255,255,255,0.74)" : accentBlue }}>
+        {icon}
+        {eyebrow}
+      </div>
+      <h2
+        className="text-4xl md:text-5xl leading-none"
+        style={{
+          color: primaryRed,
+          fontFamily: 'Lato, sans-serif',
+          fontWeight: 900,
+          letterSpacing: "-0.03em"
+        }}
+      >
+        {title}
+      </h2>
+      {subtitle ? (
+        <p className="mt-4 max-w-3xl text-base md:text-lg leading-8" style={{ color: light ? "rgba(255,255,255,0.88)" : "#555" }}>
+          {subtitle}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function StatCard({ value, label }) {
+  return (
+    <div className="rounded-[26px] p-5" style={{ background: "white", border: "1px solid #dedcd4", boxShadow: "0 18px 40px rgba(0,0,0,0.06)" }}>
+      <div className="text-4xl" style={{ color: primaryRed, fontWeight: 900 }}>{value}</div>
+      <div className="mt-2 text-sm leading-6" style={{ color: "#666" }}>{label}</div>
+    </div>
+  );
+}
+
+function IntroStrip() {
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {[
+        ["Shared language", "Build common definitions, concepts, and approaches for leadership development philanthropy."],
+        ["Collective learning", "Create public goods and peer exchange moments that help funders compare, learn, and collaborate."],
+        ["Field visibility", "Surface who is investing, how they invest, and where meaningful gaps or opportunities remain."]
+      ].map(([title, body]) => (
+        <div key={title} className="rounded-[28px] p-6" style={{ background: "rgba(255,255,255,0.93)", border: "1px solid rgba(255,255,255,0.55)", boxShadow: "0 18px 40px rgba(0,0,0,0.08)" }}>
+          <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>{title}</div>
+          <p className="mt-4 text-base leading-7" style={{ color: warmText }}>{body}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HeroPanel() {
+  return (
+    <div className="relative overflow-hidden rounded-[40px] px-6 py-8 md:px-10 md:py-12" style={{ background: `linear-gradient(135deg, #efece4 0%, #f8f6ef 45%, #e6f3f7 100%)`, border: "1px solid #ddd7ca" }}>
+      <div className="absolute inset-0 opacity-20" style={{ background: `radial-gradient(circle at 15% 15%, ${accentBlue} 0%, transparent 28%), radial-gradient(circle at 86% 8%, ${primaryRed} 0%, transparent 24%), radial-gradient(circle at 60% 80%, #d7c08d 0%, transparent 18%)` }} />
+      <div className="relative grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
+        <div>
+          <div className="inline-flex items-center rounded-[24px] border bg-white/95 px-4 py-3 shadow-sm" style={{ borderColor: "#ddd7ca" }}>
+            <img src={peopleFirstLogo} alt="People First Community" className="h-12 w-auto md:h-16" />
+          </div>
+          <div className="mt-8 text-[44px] leading-[0.92] md:text-[76px]" style={{ color: primaryRed, fontWeight: 900, letterSpacing: "-0.05em" }}>
+            Leadership Development <span style={{ color: accentBlue }}>Donor Chapter</span>
+          </div>
+          <p className="mt-6 max-w-3xl text-lg md:text-xl leading-9" style={{ color: warmText }}>
+            A collaborative donor group advancing the leadership development philanthropy field through shared language, peer exchange, donor mapping, and practical tools for stronger investment.
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          {[
+            ["Convening focus", "Build understanding, deepen peer learning, and create field-facing public goods."],
+            ["Current lens", "Who is investing, how they are investing, and what gaps or opportunities emerge across the field."]
+          ].map(([title, body]) => (
+            <div key={title} className="rounded-[28px] p-5" style={{ background: "rgba(255,255,255,0.94)", border: "1px solid #e4dfd5", boxShadow: "0 18px 32px rgba(0,0,0,0.06)" }}>
+              <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>{title}</div>
+              <div className="mt-3 text-base leading-7" style={{ color: warmText }}>{body}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TabsBar({ activeTab, setActiveTab }) {
+  return (
+    <div className="sticky top-0 z-20 mt-8 rounded-full border bg-white/90 px-2 py-2 backdrop-blur" style={{ borderColor: "#ddd7ca", boxShadow: "0 12px 30px rgba(0,0,0,0.06)" }}>
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className="rounded-full px-5 py-3 text-sm font-bold transition"
+            style={{
+              background: activeTab === tab.id ? primaryRed : "transparent",
+              color: activeTab === tab.id ? "white" : warmText,
+              boxShadow: activeTab === tab.id ? "0 12px 24px rgba(186,33,33,0.22)" : "none"
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FrameworkTab() {
+  return (
+    <div className="space-y-10">
+      <SectionTitle
+        icon={<Network className="h-4 w-4" />}
+        eyebrow="Shared investment language"
+        title="The Investment Framework"
+        subtitle="A simplified but practical model for organizing leadership development philanthropy around who benefits, who receives support, and which boosters make that investment stronger."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {frameworkCards.map((card) => (
+          <div key={card.title} className="rounded-[34px] p-6 md:p-7" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+            <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>{card.title}</div>
+            <div className="mt-2 text-sm" style={{ color: "#777" }}>{card.subtitle}</div>
+            <div className="mt-6 space-y-4">
+              {card.items.map((item) => (
+                <div key={item.name} className="rounded-[24px] p-5" style={{ background: sand, border: "1px solid #ece6d8" }}>
+                  <div className="text-xl" style={{ color: primaryRed, fontWeight: 900 }}>{item.name}</div>
+                  <p className="mt-3 text-sm leading-7" style={{ color: warmText }}>{item.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-[36px] p-7 md:p-8" style={{ background: `linear-gradient(135deg, ${accentBlue} 0%, #65bfd6 100%)`, boxShadow: "0 28px 56px rgba(75,172,198,0.18)" }}>
+        <SectionTitle
+          icon={<ChevronRight className="h-4 w-4" />}
+          eyebrow="Framework model"
+          title="How the categories connect"
+          subtitle="The matrix makes visible where donors operate across beneficiary and recipient dimensions, while boosters reveal the elements that amplify the impact of those investments."
+          light
+        />
+        <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+          <div className="rounded-[28px] p-5" style={{ background: "rgba(255,255,255,0.92)" }}>
+            <div className="mb-4 text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Matrix view</div>
+            <div className="grid grid-cols-[150px_repeat(2,minmax(0,1fr))] gap-3 text-sm">
+              <div />
+              <div className="rounded-[22px] p-4 text-center" style={{ background: "#f6e5e5" }}>
+                <div className="font-bold" style={{ color: primaryRed }}>Pipeline / New Leaders</div>
+              </div>
+              <div className="rounded-[22px] p-4 text-center" style={{ background: "#f6e5e5" }}>
+                <div className="font-bold" style={{ color: primaryRed }}>Established Leaders</div>
+              </div>
+              <div className="flex items-center justify-center rounded-[22px] p-4 text-center font-bold" style={{ background: "#dff1f6", color: accentBlue }}>Individuals</div>
+              <div className="rounded-[22px] p-4" style={{ background: sand }}>Direct investment in people as leaders.</div>
+              <div className="rounded-[22px] p-4" style={{ background: sand }}>Support to strengthen leaders already in role.</div>
+              <div className="flex items-center justify-center rounded-[22px] p-4 text-center font-bold" style={{ background: "#dff1f6", color: accentBlue }}>Organizations</div>
+              <div className="rounded-[22px] p-4" style={{ background: sand }}>Institutional pathways for emerging leadership.</div>
+              <div className="rounded-[22px] p-4" style={{ background: sand }}>Organizational support for established leadership ecosystems.</div>
+            </div>
+          </div>
+          <div className="rounded-[28px] p-5" style={{ background: "rgba(255,255,255,0.92)" }}>
+            <div className="mb-4 text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Boosters</div>
+            <div className="space-y-3">
+              {[
+                ["Networks", "Build trusted peer communities and collaborative learning spaces."],
+                ["Advocacy / Research", "Generate evidence, shape public agendas, and strengthen ecosystems."],
+                ["Awards", "Recognize and elevate leaders to amplify visibility and legitimacy."]
+              ].map(([title, text]) => (
+                <div key={title} className="rounded-[22px] p-4" style={{ background: sand, border: "1px solid #ece6d8" }}>
+                  <div className="font-bold" style={{ color: primaryRed }}>{title}</div>
+                  <div className="mt-1 text-sm leading-6" style={{ color: warmText }}>{text}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AboutTab() {
+  return (
+    <div className="space-y-10">
+      <SectionTitle
+        icon={<BookOpen className="h-4 w-4" />}
+        eyebrow="About the chapter"
+        title="A collaborative donor community for leadership development philanthropy"
+        subtitle="The Donor Chapter emerged from conversations among the Lemann Foundation, the Efrusy Family Foundation, and peers exploring how to strengthen the leadership development field together."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-[34px] p-7" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+          <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Purpose</div>
+          <p className="mt-4 text-lg leading-9" style={{ color: warmText }}>{aboutContent.purpose}</p>
+        </div>
+        <div className="rounded-[34px] p-7" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+          <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Why this matters now</div>
+          <p className="mt-4 text-lg leading-9" style={{ color: warmText }}>{aboutContent.why}</p>
+        </div>
+      </div>
+
+      <div className="rounded-[36px] p-7 md:p-8" style={{ background: `linear-gradient(135deg, ${sand} 0%, #ffffff 100%)`, border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.05)" }}>
+        <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>What this chapter will do</div>
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {aboutContent.what.map((item, index) => (
+            <div key={item} className="rounded-[24px] p-5" style={{ background: index % 3 === 0 ? "#f6e5e5" : index % 3 === 1 ? "#dff1f6" : "#f4eddd" }}>
+              <div className="text-sm leading-7" style={{ color: warmText, fontWeight: 700 }}>{item}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="rounded-[34px] p-7" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+          <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>How funders will engage</div>
+          <p className="mt-4 text-lg leading-9" style={{ color: warmText }}>{aboutContent.engage}</p>
+        </div>
+        <div className="rounded-[34px] p-7" style={{ background: primaryRed, boxShadow: "0 24px 48px rgba(186,33,33,0.16)" }}>
+          <div className="text-xs font-bold uppercase tracking-[0.28em] text-white/70">What we are building together</div>
+          <div className="mt-5 space-y-3 text-base leading-7 text-white">
+            <div className="rounded-[22px] bg-white/10 p-4">Alignment on core concepts and approaches to build awareness and elevate the importance of the field.</div>
+            <div className="rounded-[22px] bg-white/10 p-4">Shared public goods that enable collective learning and comparison across donor approaches.</div>
+            <div className="rounded-[22px] bg-white/10 p-4">A practical space to discuss gaps, synergies, collaboration, and future co-learning.</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-[36px] p-7 md:p-8" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+        <div className="mb-6 text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Key activities and timeline</div>
+        <div className="space-y-4">
+          {aboutContent.timeline.map(([date, text], index) => (
+            <div key={date} className="grid gap-4 rounded-[24px] p-5 md:grid-cols-[200px_1fr_28px] md:items-start" style={{ background: sand, border: "1px solid #ece6d8" }}>
+              <div style={{ color: primaryRed, fontWeight: 900 }}>{date}</div>
+              <div className="text-sm leading-7" style={{ color: warmText }}>{text}</div>
+              <div className="text-right" style={{ color: accentBlue, fontWeight: 900 }}>{String(index + 1).padStart(2, "0")}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MatrixCell({ title, donors, logoMap = {}, hoveredOrg, setHoveredOrg }) {
+  return (
+    <div className="rounded-[28px] p-4" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 18px 34px rgba(0,0,0,0.05)" }}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-sm font-bold" style={{ color: warmText }}>{title}</div>
+        <div className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: sand, color: primaryRed }}>{donors.length}</div>
+      </div>
+      <OrgStack donors={donors} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+    </div>
+  );
+}
+
+function BoosterCell({ title, donors, logoMap = {}, hoveredOrg, setHoveredOrg }) {
+  return (
+    <div className="rounded-[24px] p-4" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 14px 28px rgba(0,0,0,0.05)" }}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="font-bold" style={{ color: warmText }}>{title}</div>
+        <div className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: sand, color: primaryRed }}>{donors.length}</div>
+      </div>
+      <OrgStack donors={donors} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+    </div>
+  );
+}
+
+function WorldMap({ data, hoveredOrg, flowTargets }) {
+  const grouped = regionOrder.map((region) => ({ region, donors: data.filter((d) => d.hqRegion === region) }));
+  const hoveredRegion = hoveredOrg?.hqRegion || "Global";
+  const hoveredPosition = regionPositions[hoveredRegion] || regionPositions.Global;
+
+  return (
+    <div className="overflow-hidden rounded-[28px] p-4" style={{ background: `linear-gradient(135deg, #f5fafb 0%, #ffffff 55%, #eef7fa 100%)`, border: "1px solid #dceff3" }}>
+      <svg viewBox="0 0 920 470" className="h-full w-full">
+        <path d="M70 130C100 80 180 60 240 90C280 110 300 150 280 190C240 260 110 250 75 205C55 180 50 150 70 130Z" fill="#d7e7eb" />
+        <path d="M250 255C280 255 320 290 335 340C350 390 330 430 295 435C270 438 245 420 235 390C220 345 222 255 250 255Z" fill="#d7e7eb" />
+        <path d="M405 115C450 70 535 65 575 100C600 122 603 160 580 175C550 193 498 185 462 190C430 193 392 165 405 115Z" fill="#d7e7eb" />
+        <path d="M430 210C470 190 520 205 545 240C570 275 560 350 520 388C490 415 455 410 435 375C405 320 395 225 430 210Z" fill="#d7e7eb" />
+        <path d="M565 125C625 85 735 90 790 130C840 165 840 235 795 255C720 288 610 255 570 210C545 185 535 145 565 125Z" fill="#d7e7eb" />
+        <path d="M735 330C765 315 830 330 855 360C870 378 860 405 835 412C800 420 742 406 725 380C712 360 715 340 735 330Z" fill="#d7e7eb" />
+
+        {!hoveredOrg && grouped.map(({ region, donors }) => {
+          const pos = regionPositions[region];
+          return (
+            <g key={region}>
+              <circle cx={pos.x} cy={pos.y} r={18 + donors.length * 1.7} fill="rgba(75,172,198,0.18)" stroke={accentBlue} strokeWidth="2" />
+              <circle cx={pos.x} cy={pos.y} r="7" fill={primaryRed} />
+              <text x={pos.x} y={pos.y - 24 - donors.length * 1.7} textAnchor="middle" className="fill-[#575757] text-[12px] font-bold">{region}</text>
+              <text x={pos.x} y={pos.y + 5} textAnchor="middle" className="fill-[#2d2d2d] text-[12px] font-bold">{donors.length}</text>
+            </g>
+          );
+        })}
+
+        {hoveredOrg ? (
+          <g>
+            <circle cx={hoveredPosition.x} cy={hoveredPosition.y} r="20" fill={primaryRed} opacity="0.16" stroke={primaryRed} strokeWidth="2" />
+            <circle cx={hoveredPosition.x} cy={hoveredPosition.y} r="7" fill={primaryRed} />
+            {flowTargets.map((target) => {
+              const start = hoveredPosition;
+              const end = regionPositions[target] || regionPositions.Global;
+              const c1x = start.x + (end.x - start.x) * 0.35;
+              const c2x = start.x + (end.x - start.x) * 0.7;
+              const c1y = start.y - 70;
+              const c2y = end.y - 70;
+              return (
+                <g key={target}>
+                  <path d={`M ${start.x} ${start.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${end.x} ${end.y}`} fill="none" stroke={primaryRed} strokeWidth="3" strokeDasharray="6 6" />
+                  <circle cx={end.x} cy={end.y} r="16" fill={accentBlue} opacity="0.18" stroke={accentBlue} strokeWidth="2" />
+                  <circle cx={end.x} cy={end.y} r="6" fill={accentBlue} />
+                  <text x={end.x} y={end.y - 24} textAnchor="middle" className="fill-[#575757] text-[12px] font-bold">{target}</text>
+                </g>
+              );
+            })}
+            <text x="460" y="36" textAnchor="middle" className="fill-[#2d2d2d] text-[14px] font-bold">{hoveredOrg.name}</text>
+          </g>
+        ) : null}
+      </svg>
+    </div>
+  );
+}
+
+function CountTable({ title, rows, icon }) {
+  return (
+    <div className="rounded-[32px] p-6" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+      <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>
+        {icon}
+        {title}
+      </div>
+      <div className="overflow-hidden rounded-[24px]" style={{ border: "1px solid #e7e2d5" }}>
+        <table className="w-full text-left text-sm">
+          <thead style={{ background: sand, color: "#666" }}>
+            <tr>
+              <th className="px-4 py-3 font-bold">Category</th>
+              <th className="px-4 py-3 font-bold"># Orgs</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.name} style={{ borderTop: "1px solid #f0ebe0" }}>
+                <td className="px-4 py-3" style={{ color: warmText }}>{row.name}</td>
+                <td className="px-4 py-3 font-bold" style={{ color: primaryRed }}>{row.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function TreemapPanel({ title, subtitle, rows, data, field, logoMap = {}, hoveredOrg, setHoveredOrg }) {
+  const total = rows.reduce((sum, row) => sum + row.count, 0) || 1;
+
+  return (
+    <div className="rounded-[32px] p-6" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+      <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>{title}</div>
+      <div className="mt-2 text-sm" style={{ color: "#777" }}>{subtitle}</div>
+      <div className="mt-5 grid auto-rows-[minmax(140px,auto)] gap-4 md:grid-cols-2">
+        {rows.map((row, index) => {
+          const donors = donorsForTag(data, field, row.name);
+          const palette = index % 3 === 0 ? "#f6e5e5" : index % 3 === 1 ? "#dff1f6" : "#f4eddd";
+          return (
+            <div
+              key={row.name}
+              className="rounded-[24px] p-4"
+              style={{ minHeight: `${120 + (row.count / total) * 220}px`, background: palette, border: "1px solid rgba(255,255,255,0.6)" }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div style={{ color: primaryRed, fontWeight: 900 }}>{row.name}</div>
+                  <div className="mt-1 text-sm" style={{ color: "#666" }}>{row.count} organizations</div>
+                </div>
+                <div className="rounded-full bg-white px-3 py-1 text-xs font-bold shadow-sm" style={{ color: accentBlue }}>{Math.round((row.count / total) * 100)}%</div>
+              </div>
+              <OrgStack donors={donors} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} size="md" />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MappingTab({ data, uploadedLabel, logoMap, logoUploadLabel, onWorkbookUpload, onLogoUpload }) {
+  const [hoveredOrg, setHoveredOrg] = useState(null);
+
+  const stats = useMemo(() => {
+    const matrix = {
+      pipelineIndividuals: data.filter((d) => d.pipeline && d.individuals),
+      pipelineOrganizations: data.filter((d) => d.pipeline && d.organizations),
+      establishedIndividuals: data.filter((d) => d.established && d.individuals),
+      establishedOrganizations: data.filter((d) => d.established && d.organizations)
+    };
+
+    const boosters = {
+      networks: data.filter((d) => d.networks),
+      advocacyResearch: data.filter((d) => d.advocacyResearch),
+      awards: data.filter((d) => d.awards)
+    };
+
+    const hqCounts = regionOrder.map((region) => ({
+      name: region,
+      count: data.filter((d) => d.hqRegion === region).length
+    }));
+
+    const geoCounts = groupCount(data, (d) => d.geoFocus);
+    const leaderCounts = groupCount(data, (d) => d.typeOfLeader);
+    const themeCounts = groupCount(data, (d) => d.thematicLeadership);
+
+    return { matrix, boosters, hqCounts, geoCounts, leaderCounts, themeCounts };
+  }, [data]);
+
+  const flowTargets = hoveredOrg ? parseMultiValue(hoveredOrg.geoFocus) : [];
+
+  return (
+    <div className="space-y-10">
+      <SectionTitle
+        icon={<Globe2 className="h-4 w-4" />}
+        eyebrow="Interactive donor dashboard"
+        title="Leadership Donor Mapping"
+        subtitle="Built from the donor mapping spreadsheet, this view shows who is investing, how they are investing, and where those investments are focused. Upload a new spreadsheet or a ZIP of logos to refresh the experience."
+      />
+
+      <div className="grid gap-4 md:grid-cols-4">
+        <StatCard value={data.length} label="Mapped organizations" />
+        <StatCard value={stats.boosters.networks.length} label="Networks booster" />
+        <StatCard value={stats.boosters.advocacyResearch.length} label="Advocacy / Research booster" />
+        <StatCard value={stats.boosters.awards.length} label="Awards booster" />
+      </div>
+
+      <div className="rounded-[34px] p-6" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Dashboard inputs</div>
+            <div className="mt-2 text-sm" style={{ color: "#666" }}>{uploadedLabel || "Currently showing the attached donor mapping spreadsheet."}</div>
+            <div className="mt-1 text-sm" style={{ color: "#666" }}>{logoUploadLabel || "Upload the Logos.zip file to replace the placeholders with real logo files."}</div>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-3 rounded-full px-5 py-3 text-sm font-bold text-white transition" style={{ background: primaryRed, boxShadow: "0 14px 28px rgba(186,33,33,0.22)" }}>
+              <Upload className="h-4 w-4" />
+              Upload spreadsheet
+              <input type="file" accept=".xlsx,.xls" className="hidden" onChange={onWorkbookUpload} />
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-3 rounded-full px-5 py-3 text-sm font-bold transition" style={{ background: accentBlue, color: "white", boxShadow: "0 14px 28px rgba(75,172,198,0.22)" }}>
+              <Sparkles className="h-4 w-4" />
+              Upload logo ZIP
+              <input type="file" accept=".zip" className="hidden" onChange={onLogoUpload} />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-[36px] p-6 md:p-7" style={{ background: `linear-gradient(135deg, #ffffff 0%, #f8f5ed 100%)`, border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+        <div className="mb-6">
+          <div className="text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Matrix overview</div>
+          <div className="mt-2 text-sm" style={{ color: "#666" }}>Organizations can appear in more than one category where their investment approach spans multiple cells.</div>
+        </div>
+
+        <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+          <div className="grid grid-cols-[130px_repeat(2,minmax(0,1fr))] gap-4">
+            <div />
+            <div className="rounded-[24px] p-4 text-center" style={{ background: "#f6e5e5" }}>
+              <div className="text-xs font-bold uppercase tracking-[0.24em]" style={{ color: primaryRed }}>Beneficiary</div>
+              <div className="mt-1 font-bold" style={{ color: warmText }}>Pipeline / New Leaders</div>
+            </div>
+            <div className="rounded-[24px] p-4 text-center" style={{ background: "#f6e5e5" }}>
+              <div className="text-xs font-bold uppercase tracking-[0.24em]" style={{ color: primaryRed }}>Beneficiary</div>
+              <div className="mt-1 font-bold" style={{ color: warmText }}>Established Leaders</div>
+            </div>
+
+            <div className="flex items-center justify-center rounded-[24px] p-4 text-center font-bold" style={{ background: "#dff1f6", color: accentBlue }}>Individuals</div>
+            <MatrixCell title="Individuals × Pipeline" donors={stats.matrix.pipelineIndividuals} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+            <MatrixCell title="Individuals × Established" donors={stats.matrix.establishedIndividuals} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+
+            <div className="flex items-center justify-center rounded-[24px] p-4 text-center font-bold" style={{ background: "#dff1f6", color: accentBlue }}>Organizations</div>
+            <MatrixCell title="Organizations × Pipeline" donors={stats.matrix.pipelineOrganizations} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+            <MatrixCell title="Organizations × Established" donors={stats.matrix.establishedOrganizations} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+          </div>
+
+          <div className="rounded-[28px] p-4" style={{ background: sand }}>
+            <div className="mb-4 text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Boosters</div>
+            <div className="space-y-4">
+              <BoosterCell title="Networks" donors={stats.boosters.networks} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+              <BoosterCell title="Advocacy / Research" donors={stats.boosters.advocacyResearch} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+              <BoosterCell title="Awards" donors={stats.boosters.awards} logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+        <div className="rounded-[32px] p-6" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+          <div className="mb-4 text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>HQ to investment focus map</div>
+          <div className="mb-4 text-sm leading-7" style={{ color: "#666" }}>Hover any organization chip in the map panel to show the flow from headquarters region to recipient geography.</div>
+          <WorldMap data={data} hoveredOrg={hoveredOrg} flowTargets={flowTargets} />
+        </div>
+
+        <div className="rounded-[32px] p-6" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+          <div className="mb-4 text-xs font-bold uppercase tracking-[0.28em]" style={{ color: accentBlue }}>Explore organizations</div>
+          <div className="flex max-h-[520px] flex-wrap gap-2.5 overflow-auto pr-2">
+            {data.map((org) => (
+              <MiniLogo
+                key={org.name}
+                name={org.name}
+                logoMap={logoMap}
+                size="md"
+                active={hoveredOrg?.name === org.name}
+                onMouseEnter={() => setHoveredOrg(org)}
+                onMouseLeave={() => setHoveredOrg(null)}
+              />
+            ))}
+          </div>
+          {hoveredOrg ? (
+            <div className="mt-5 rounded-[24px] p-5 text-sm" style={{ background: sand, color: warmText }}>
+              <div className="text-lg" style={{ color: primaryRed, fontWeight: 900 }}>{hoveredOrg.name}</div>
+              <div className="mt-2">HQ: {hoveredOrg.hq}</div>
+              <div>HQ region: {hoveredOrg.hqRegion || "Not specified"}</div>
+              <div>Geographic focus: {hoveredOrg.geoFocus || "Not specified"}</div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <CountTable title="HQ / Main office location" rows={stats.hqCounts} icon={<Building2 className="h-4 w-4" />} />
+        <CountTable title="Geographic focus of investments" rows={stats.geoCounts} icon={<MapPinned className="h-4 w-4" />} />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <TreemapPanel title="Type of leadership" subtitle="Target leadership segments" rows={stats.leaderCounts} data={data} field="typeOfLeader" logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+        <TreemapPanel title="Thematic leadership" subtitle="Focus areas" rows={stats.themeCounts} data={data} field="thematicLeadership" logoMap={logoMap} hoveredOrg={hoveredOrg} setHoveredOrg={setHoveredOrg} />
+      </div>
+    </div>
+  );
+}
+
+function MembersTab({ logoMap = {} }) {
+  const founders = [
+    ["Lemann Foundation", "Brazil-based philanthropic organization and co-convener of the initiative."],
+    ["Efrusy Family Foundation", "Family foundation helping shape the chapter alongside peer funders."]
+  ];
+
+  return (
+    <div className="space-y-10">
+      <SectionTitle
+        icon={<Users className="h-4 w-4" />}
+        eyebrow="Donor chapter members"
+        title="Founding organizations"
+        subtitle="For now, this section highlights the two member organizations named for the initiative. Their visual treatments can be replaced with official logo files at any time."
+      />
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {founders.map(([name, text]) => {
+          const logo = getLogoUrl(name, logoMap);
+          return (
+            <motion.div key={name} whileHover={{ y: -4 }} className="rounded-[34px] p-8" style={{ background: "white", border: "1px solid #dedbd0", boxShadow: "0 22px 44px rgba(0,0,0,0.06)" }}>
+              <div className="flex items-center gap-5">
+                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-[24px] border bg-white" style={{ borderColor: "#ddd7ca" }}>
+                  {logo ? (
+                    <img
+                      src={logo}
+                      alt={name}
+                      className="h-full w-full object-contain p-3"
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                        const fallback = event.currentTarget.nextElementSibling;
+                        if (fallback instanceof HTMLElement) fallback.style.display = "flex";
+                      }}
+                    />
+                  ) : null}
+                  <div className="hidden h-full w-full items-center justify-center text-lg font-bold" style={{ display: logo ? "none" : "flex", background: `linear-gradient(135deg, #dff1f6 0%, #f6e5e5 100%)`, color: warmText }}>
+                    {badgeText(name)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-3xl leading-tight" style={{ color: primaryRed, fontWeight: 900 }}>{name}</div>
+                  <p className="mt-3 max-w-md text-sm leading-7" style={{ color: warmText }}>{text}</p>
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      <div className="rounded-[36px] p-8 text-white" style={{ background: `linear-gradient(135deg, ${accentBlue} 0%, #6bc3d9 100%)`, boxShadow: "0 28px 56px rgba(75,172,198,0.18)" }}>
+        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-[0.28em] text-white/70">People First Community</div>
+            <div className="mt-3 text-3xl md:text-4xl" style={{ fontWeight: 900, letterSpacing: "-0.03em" }}>Advancing practice, research, and investment in collective leadership.</div>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-3 text-sm font-bold text-white">
+            Explore the donor mapping dashboard <ArrowRight className="h-4 w-4" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function LeadershipDevelopmentDonorChapterSite() {
+  const [activeTab, setActiveTab] = useState("about");
+  const [data, setData] = useState(initialData);
+  const [uploadedLabel, setUploadedLabel] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [logoMap, setLogoMap] = useState({});
+  const [logoUploadLabel, setLogoUploadLabel] = useState("");
+
+  useEffect(() => {
+    const existing = document.querySelector('link[data-lato-font="true"]');
+    if (!existing) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap";
+      link.setAttribute("data-lato-font", "true");
+      document.head.appendChild(link);
+    }
+  }, []);
+
+  async function handleWorkbookUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploadError("");
+      const parsed = await parseWorkbook(file);
+      setData(parsed);
+      setUploadedLabel(`Showing uploaded file: ${file.name}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to parse the uploaded spreadsheet.";
+      setUploadError(message);
+    }
+  }
+
+  async function handleLogoUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploadError("");
+      const parsedLogos = await parseLogoZip(file);
+      setLogoMap(parsedLogos);
+      setLogoUploadLabel(`Loaded ${Object.keys(parsedLogos).length} logo files from ${file.name}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to parse the uploaded logo ZIP.";
+      setUploadError(message);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      Object.values(logoMap).forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [logoMap]);
+
+  return (
+    <div className="min-h-screen" style={{ background: sand, color: warmText, fontFamily: 'Lato, sans-serif' }}>
+      <div className="mx-auto max-w-7xl px-5 py-6 md:px-8 md:py-8">
+        <HeroPanel />
+        <div className="mt-6">
+          <IntroStrip />
+        </div>
+        <TabsBar activeTab={activeTab} setActiveTab={setActiveTab} />
+      </div>
+
+      <main className="mx-auto max-w-7xl px-5 pb-14 pt-6 md:px-8 md:pt-8">
+        {activeTab === "about" ? <AboutTab /> : null}
+        {activeTab === "framework" ? <FrameworkTab /> : null}
+        {activeTab === "mapping" ? (
+          <MappingTab
+            data={data}
+            uploadedLabel={uploadedLabel}
+            logoMap={logoMap}
+            logoUploadLabel={logoUploadLabel}
+            onWorkbookUpload={handleWorkbookUpload}
+            onLogoUpload={handleLogoUpload}
+          />
+        ) : null}
+        {activeTab === "members" ? <MembersTab logoMap={logoMap} /> : null}
+
+        {uploadError ? (
+          <div className="mt-6 rounded-[24px] p-4 text-sm" style={{ background: "#fdebec", color: primaryRed, border: "1px solid #f2c9cb" }}>
+            {uploadError}
+          </div>
+        ) : null}
+      </main>
+    </div>
+  );
+}
